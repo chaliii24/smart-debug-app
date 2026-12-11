@@ -1,0 +1,78 @@
+{
+  "name": "smartdebug",
+  "productName": "SmartDebug",
+  "version": "1.0.0",
+  "description": "A private, offline debugging assistant for local JavaScript, TypeScript, React, HTML and CSS projects.",
+  "main": "electron/main.js",
+  "type": "module",
+  "author": "MyDevelopmentProjects",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k -n VITE,ELECTRON -c cyan,magenta \"vite\" \"wait-on http://localhost:5174 && cross-env VITE_DEV_SERVER_URL=http://localhost:5174 electron .\"",
+    "build": "vite build",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win",
+    "test:analyzer": "node test/analyzer.test.js",
+    "test:background": "electron test/background.test.js",
+    "test:ui": "npm run build && electron test/ui.test.js",
+    "test:packaged": "node test/packaged.test.mjs",
+    "test:baseline": "node test/baseline.test.js"
+  },
+  "dependencies": {
+    "@eslint/js": "^9.39.5",
+    "chokidar": "^4.0.3",
+    "diff": "^9.0.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "parse5": "^8.1.1",
+    "postcss": "^8.5.34",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.4.2",
+    "wait-on": "^9.0.1"
+  },
+  "build": {
+    "appId": "com.mydevprojects.smartdebug",
+    "productName": "SmartDebug",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "shared/**/*",
+      "package.json"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "SmartDebug-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SmartDebug"
+    }
+  }
+}
