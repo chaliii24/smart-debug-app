@@ -24,9 +24,25 @@ jobs:
         run: npm ci
 
       - name: Build the Windows installer
-        run: npm run dist
+        shell: pwsh
+        run: |
+          npm run dist *>&1 | Tee-Object -FilePath dist.log
+          if ($LASTEXITCODE -ne 0) {
+            $tail = (Get-Content dist.log -Tail 80) -join "`n"
+            Write-Host "::error title=Installer build failed::The last log lines are in the step summary. $tail"
+            $tail | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            exit $LASTEXITCODE
+          }
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-log
+          path: dist.log
+          if-no-files-found: ignore
 
       - name: Publish the release
         uses: softprops/action-gh-release@v2
