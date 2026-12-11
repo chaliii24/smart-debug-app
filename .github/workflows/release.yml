@@ -24,18 +24,20 @@ jobs:
         run: npm ci
 
       - name: Build the Windows installer
-        shell: pwsh
+        shell: bash
         run: |
-          npm run build *>&1 | Tee-Object -FilePath dist.log
-          npx electron-builder --win --publish never *>&1 | Tee-Object -FilePath dist.log -Append
-          if ($LASTEXITCODE -ne 0) {
-            $tail = (Get-Content dist.log -Tail 40) -join ' | '
-            Write-Host "::error title=Installer build failed::exit $LASTEXITCODE: $tail"
-            Get-Content dist.log -Tail 200 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            exit $LASTEXITCODE
-          }
+          set -o pipefail
+          npm run build 2>&1 | tee dist.log
+          npx electron-builder --win --publish never 2>&1 | tee -a dist.log
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Print the failure reason
+        if: failure()
+        shell: bash
+        run: |
+          tail_out=$(tail -25 dist.log | tr '\n' ' ' | tr -s ' ')
+          echo "::error title=Installer build failed::$tail_out"
 
       - name: Keep the build log
         if: always()
@@ -45,7 +47,22 @@ jobs:
           path: dist.log
           if-no-files-found: ignore
 
+      - name: Save the build log in a branch
+        if: failure()
+        shell: bash
+        run: |
+          cp dist.log "$RUNNER_TEMP/dist.log"
+          git config user.name "CI"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan build-log
+          git rm -rf . --quiet
+          cp "$RUNNER_TEMP/dist.log" build-log.txt
+          git add build-log.txt
+          git commit -qm "Build log for ${{ github.sha }}"
+          git push -f origin build-log
+
       - name: Publish the release
+        if: success()
         uses: softprops/action-gh-release@v2
         with:
           name: SmartDebug ${{ github.ref_name }}
