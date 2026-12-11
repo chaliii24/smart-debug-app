@@ -26,11 +26,12 @@ jobs:
       - name: Build the Windows installer
         shell: pwsh
         run: |
-          npm run dist *>&1 | Tee-Object -FilePath dist.log
+          npm run build *>&1 | Tee-Object -FilePath dist.log
+          npx electron-builder --win --publish never *>&1 | Tee-Object -FilePath dist.log -Append
           if ($LASTEXITCODE -ne 0) {
-            $tail = (Get-Content dist.log -Tail 80) -join "`n"
-            Write-Host "::error title=Installer build failed::The last log lines are in the step summary. $tail"
-            $tail | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            $tail = (Get-Content dist.log -Tail 40) -join ' | '
+            Write-Host "::error title=Installer build failed::exit $LASTEXITCODE: $tail"
+            Get-Content dist.log -Tail 200 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
             exit $LASTEXITCODE
           }
         env:
